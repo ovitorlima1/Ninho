@@ -1,0 +1,5 @@
+# Preparação para o parto — DESIGN
+
+Tabelas contraction_logs(id, journey_id, started_at, ended_at nullable, perceived_intensity nullable, notes nullable, client_event_id unique por jornada, created_at), prenatal_sign_logs(id, journey_id, sign_type, observed_at, note), birth_plans(journey_id unique, preferences JSON versionado), care_contacts(journey_id,...). Constraint ended_at >= started_at; índice único parcial para um timer aberto por jornada. Duração calculada de timestamps, médias apenas concluídas no intervalo selecionado; início a início entre eventos ordenados. API /api/me/journeys/:id/contractions GET/POST, PATCH/DELETE /:eventId; /signs; /birth-plan; /care-contacts. Usar relógio local apenas para renderização, persistir data UTC, idempotência; fila offline mínima com TTL e exclusão no logout, evitar copiar notas sensíveis para cache persistente. UI features/pre-parto: /pre-parto, /pre-parto/contracoes, /pre-parto/sinais, /pre-parto/plano, /pre-parto/mala. Mockups 01,02,03. Conteúdos com revisão obstétrica.
+
+Preservar tokens, componentes e convenções do repositório. Validar contratos e migrations atuais antes de implementar.
