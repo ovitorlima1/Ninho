@@ -314,8 +314,8 @@ T11
 
 **Done when**:
 
-- [ ] Build gate passa e os números (testes, E2E) estão no SUMMARY
-- [ ] Captura com a flag desligada igual à tela de hoje
+- [x] Build gate passa e os números (testes, E2E) estão no SUMMARY
+- [x] Captura com a flag desligada igual à tela de hoje
 
 **Tests**: none
 **Gate**: build
