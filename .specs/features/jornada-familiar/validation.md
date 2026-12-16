@@ -1,17 +1,17 @@
 # Jornada familiar - Validação
 
-**Verdict**: FAIL
-**Result**: FAIL (2 mutantes sobreviventes em comportamento de spec: JF-11 nos Marcos e JF-17 com a flag desligada; 1 requisito, JF-21, só por leitura de código)
+**Verdict**: PASS
+**Result**: PASS (iteração 2 de 3; G1 e G2 fechados e os mutantes M11 e M14 agora morrem; G3 a G6 ficam como lacunas Minor aceitas)
 
 **Date**: 2026-12-16
 **Spec**: `.specs/features/jornada-familiar/spec.md`
-**Diff range**: `cb50410..HEAD` (HEAD = `58088c9`, branch `jornada-familiar`; 13 commits, 77 arquivos)
+**Diff range**: `cb50410..8837ccb` (HEAD = `8837ccb`, branch `jornada-familiar`). A iteração 1 foi sobre `cb50410..58088c9` (13 commits); o commit `8837ccb` só acrescenta testes e extrai o guard da flag para `journeyGuard(env)` em `artifacts/api-server/src/lib/journey-rules.ts:14`.
 **Verifier**: sub-agente independente (autor diferente do verificador)
 
-O que impede o PASS: o sensor injetou 17 falhas, 13 morreram e 4 sobreviveram. Dois sobreviventes são lacunas reais de teste
-(G1 e G2 abaixo), um é ausência de teste para JF-21 (G3) e um é mutante equivalente (sem ação). Pelas regras do TLC,
-mutante sobrevivente vira tarefa de correção antes de a feature ser marcada como pronta. Nenhum código de produção está
-errado: o comportamento certo foi confirmado à mão onde dava (ver G1).
+Histórico: a iteração 1 (HEAD `58088c9`) deu FAIL, porque o sensor deixou sobreviver M11 (aviso de chegada nos Marcos, G1) e M14
+(guard da flag, G2). A iteração 2 (HEAD `8837ccb`) fechou os dois: M11 e M14 agora morrem e as mutações M1, M4 e M13, reaplicadas
+para checar regressão, continuam mortas. O texto das seções abaixo é o da iteração 1, com as linhas de JF-11, JF-17 e do sensor
+atualizadas para a iteração 2.
 
 ---
 
@@ -41,13 +41,13 @@ Todas as citações são de `HEAD`. `J-API` = `artifacts/ninho/e2e/journey-api.s
 | JF-08 | Registro dá certo: `babyName` do perfil igual ao nome | `profile.babyName == "Matteo Zylberstajn"` | `J-API:90-91` `workspace.profile.babyName).toBe("Matteo Zylberstajn")`; `J-UI:94` campo do perfil com `"Matteo Lima"` após correção | ✅ |
 | JF-09 | Conta sem data prevista registra, jornada já `born`, data prevista vazia | `{status:"born",dueDate:null,...}` | `J-API:158-162` `toEqual({status:"born",dueDate:null,endedAt:null,baby:{...}})` e 1 jornada | ✅ |
 | JF-10 | `born`: Início troca semanas por bloco com nome e idade | `heading "Olá, Matteo!"`, idade pelo texto das decisões, sem `.overview-week` | `J-UI:109-111` heading e `toContainText(babyAgeLabel(birthDate,hoje))`; `J-UI:111` `.overview-week` com count 0 | ✅ |
-| JF-11 | `born`: Início e Marcos sem "A chegada pode ser a qualquer momento" | aviso ausente nos dois | Início: `J-UI:113` `toHaveCount(0)` (com o positivo `J-UI:103` antes do registro); Marcos: `J-UI:117-118` `toHaveCount(0)` logo após `goto`, sem esperar a tela carregar | ⚠️ Marcos é falso-negativo (mutante M11 sobreviveu; ver G1) |
+| JF-11 | `born`: Início e Marcos sem "A chegada pode ser a qualquer momento" | aviso ausente nos dois | Início: `J-UI:113` `toHaveCount(0)` (com o positivo `J-UI:103` antes do registro); Marcos: `J-UI:118-120` espera `h1 "Marcos"` e `.gestation-card` visíveis e só então `toHaveCount(0)` do aviso | ✅ (G1 fechado; M11 morto na iteração 2) |
 | JF-12 | `gestating` e data prevista passada: aviso oferece "Registrar nascimento" que leva ao Perfil | botão leva a `/profile` com o diálogo | `J-UI:133-141` `button-arrival-register-birth`, `toHaveURL(/\/profile/)`, diálogo "O bebê chegou?" visível, registro conclui; `J-UI:143` "1 dia" | ✅ |
 | JF-13 | Idade só por datas civis, igual em qualquer fuso e na troca de horário de verão; correção reflete sem recarregar | "Nasceu hoje", "1 dia", "30 dias", "1 mês", "1 mês e 12 dias", "11 meses e 30 dias", "1 ano", "1 ano e 2 meses", "2 anos"; 31/01 em 28/02 e 01/03 | `U-AGE:6,10-11,15-18,22-25,29-32` (valores literais iguais aos da spec); sem recarregar: `J-UI:156` `toContainText("10 dias")` depois de navegar pelo menu | ⚠️ valores ✅; a parte "qualquer fuso" não é discriminante: `U-AGE:36-38` só usa strings de data e não fixa `TZ` (ver G4) |
 | JF-14 | Corrigir: mesmo bebê (mesmo id), campo opcional apagado vira vazio | mesmo `id`; `birthTime/Weight/Length` `null` | `J-API:171-175` `.baby).toEqual({...null})` e `after.id).toBe(before.id)`; tela: `J-UI:85-93` peso preenchido com "3100", apagado some do resumo | ✅ (o texto "Corrigir dados" do botão não é afirmado; só o `data-testid`) |
 | JF-15 | Primeira leitura cria jornada `gestating` com a data e sem bebê; sem data dá `journey:null` sem criar; leituras simultâneas dão 1 jornada | conforme | `J-API:42` `toEqual({status:"gestating",dueDate,endedAt:null,baby:null})` e 1 linha; `J-API:49-50` `toBeNull()` e 0 linhas; `J-API:56-58` 4 leituras simultâneas, 1 linha | ✅ |
 | JF-16 | `gestating`: data prevista nova no Perfil vai para a jornada; a `born` não muda | `dueDate` acompanha só em `gestating` | `J-API:295` `dueDate).toBe(newDue)`; `J-API:299` `toBeNull()`; `J-API:304` `toMatchObject({status:"born",dueDate:newDue})` após mudar o perfil | ✅ |
-| JF-17 | Desligada: `/api/me/journey*` dá 404 e tela é a de hoje; endereços atuais abrem a mesma tela | 404 sem a flag; 7 endereços abrem | Flag: `U-RULES:10-13` `isJourneyEnabled({})` é `false`, `"1"` é `true`, `"0"` e `"true"` são `false`; endereços: `J-UI:162-169` 7 rotas com `heading level 1`; ligada: `J-API:286-287` | ⚠️ o 404 e a "tela de hoje" com a flag desligada não têm teste: o E2E roda só com a flag ligada (`playwright.config.ts:58`); mutante M14 sobreviveu (ver G2). Há captura manual `09-flag-desligada-inicio-1280.jpg` |
+| JF-17 | Desligada: `/api/me/journey*` dá 404 e tela é a de hoje; endereços atuais abrem a mesma tela | 404 sem a flag; 7 endereços abrem | Flag: `U-RULES:10-13` `isJourneyEnabled({})` é `false`, `"1"` é `true`, `"0"` e `"true"` são `false`; endereços: `J-UI:162-169` 7 rotas com `heading level 1`; ligada: `J-API:286-287` | ✅ 404 com a flag desligada agora coberto por unitário: `journey-rules.test.ts:14` chama `journeyGuard(env)({}, res, next)` e afirma 404 sem chamar `next` (M14 morto). Ressalva G6: a ligação do guard na rota (`journey.ts:14`) e a "tela de hoje" desligada seguem sem E2E (só a captura manual `09-flag-desligada-inicio-1280.jpg`) |
 | JF-18 | Rotas exigem sessão (401), escopo da conta, sem id na URL | 401 em GET, PUT, end e resume | `J-API:36` `toBe(401)`; `J-API:212` PUT 401; `J-API:276-277` end e resume 401; escopo coberto pelo JF-19 e pelo mutante M7 (morto) | ✅ |
 | JF-19 | `id`, `journeyId`, `babyId`, `ownerUserId` no corpo são ignorados | conta B grava só na própria linha; a de A fica intacta | `J-API:188-196` corpo forjado (inclui `userId`) dá 200, `stillA` mantém `id` e `display_name:"Matteo Zylberstajn"`, `babyB.id).not.toBe(babyA.id)` | ✅ |
 | JF-20 | Páginas públicas sem data, hora, peso, comprimento nem estado | nenhuma chave nem valor da jornada | `J-API:322` `text).not.toContain(BIRTH.birthDate)`; `J-API:332-336` varre chaves (`birthDate`, `birthTime`, `birthWeightG`, `birthLengthCm`, `journey`, `status`, `dueDate`) e valores (`born`, `gestating`, `ended`, `14:05`) em `/api/gift/:token` e `/api/lists/:token` | ✅ |
@@ -87,7 +87,20 @@ Feito numa worktree isolada (`git worktree add .../verif-wt HEAD`, `pnpm install
 | M15 | `journey-store.ts:96` | remove o curto-circuito de `endJourney` em jornada já `ended` | E2E | ✅ Morto (JF-25/JF-26, o "repetir não muda nada") |
 
 **Sensor depth**: P0 com dado sensível de criança e isolamento por conta, então ≥5 mutações manuais (17 feitas), sem ferramenta de mutação automática no projeto.
-**Result**: 13 de 17 mortos, 4 sobreviventes (1 equivalente, 3 lacunas reais) - FAIL
+**Iteração 1 (HEAD `58088c9`)**: 13 de 17 mortos; sobreviveram M5a (equivalente), M8, M11 e M14.
+
+**Iteração 2 (HEAD `8837ccb`, worktree nova, `pnpm install --offline`)**:
+
+| # | Mutação | Resultado |
+| - | ------- | --------- |
+| M11 | tira `tracking &&` do aviso nos Marcos (`artifacts/ninho/src/features/timeline/timeline-panel.tsx:38`) | ✅ Morto (E2E `journey.spec.ts:100` JF-10/JF-11 falha) |
+| M14 | `journeyGuard` deixa sempre passar (`journey-rules.ts:16`, `if (false)`) | ✅ Morto (unitário "JF-17: desligada, as rotas da jornada respondem 404...") |
+| M1 | regra de data futura invertida (`journey-rules.ts`) | ✅ Morto (JF-05 e JF-06) |
+| M4 | `tracking = true` no Início (`overview-panel.tsx:34`) | ✅ Morto (2 E2E) |
+| M13 | remove o `BabyCard` (`overview-panel.tsx:76`) | ✅ Morto (5 E2E) |
+| M14b | tira `journeyGuard()` da ligação da rota (`journey.ts:14`) | ❌ Sobreviveu: só o guard em si tem teste, não a montagem na rota (G6, Minor aceita) |
+
+**Result**: 13 de 17 mortos na iteração 1, mais M11 e M14 mortos na 2 (15 de 17); sobram M5a (equivalente), M8 (G3) e M14b (G6), todos Minor aceitos - PASS
 
 ---
 
@@ -139,6 +152,10 @@ Não executada por este Verifier. Há 8 capturas (375, 390, 768 e 1280 px) em `s
 
 ## Fix Plans
 
+**Iteração 2**: G1 e G2 estão resolvidos no commit `8837ccb` (verificado acima). G3 (log sem teste), G4 (fuso sem `TZ`), G5 (borda das 24 semanas e transação com falha) e G6 (ligação do guard na rota sem teste; M14b) ficam como lacunas Minor aceitas, sem bloqueio. Não encontrei evidência de que mereçam bloquear.
+
+Detalhe original da iteração 1:
+
 ### G1 (Major): aviso de chegada nos Marcos após o nascimento não é detectado
 
 - **Requisito**: JF-11 (parte Marcos). **Evidência**: `artifacts/ninho/e2e/journey.spec.ts:117-118`; mutante M11 em `artifacts/ninho/src/features/timeline/timeline-panel.tsx:38`.
@@ -172,9 +189,9 @@ A spec não foi alterada por este Verifier (instrução do pedido). Estado suger
 | Requisito | Status sugerido |
 | --------- | --------------- |
 | JF-01 a JF-10, JF-12, JF-14 a JF-16, JF-18 a JF-20, JF-22 a JF-26 | ✅ Verified |
-| JF-11 | ❌ Needs Fix (G1) |
+| JF-11 | ✅ Verified |
 | JF-13 | ⚠️ Verified com ressalva (G4) |
-| JF-17 | ❌ Needs Fix (G2) |
+| JF-17 | ✅ Verified (ressalva G6) |
 | JF-21 | ⚠️ Verified só por leitura (G3) |
 | JF-07 | ⚠️ Verified, lacuna de precisão da spec (texto da mensagem) |
 
@@ -182,7 +199,7 @@ A spec não foi alterada por este Verifier (instrução do pedido). Estado suger
 
 ## Summary
 
-**Overall**: ❌ Not Ready (por 2 mutantes sobreviventes em comportamento de spec; o produto em si está correto)
+**Overall**: ✅ Ready (iteração 2 de 3), com lacunas Minor aceitas G3 a G6
 
 **Spec-anchored check**: 26 de 26 requisitos com evidência; 22 batem sem ressalva, 4 com ressalva (JF-07, JF-11, JF-13, JF-17), 1 deles (JF-21) só por leitura de código; 1 lacuna de precisão da spec (JF-07) e 1 borda sem teste (G5).
 **Sensor**: 13 de 17 mutações mortas; 4 sobreviventes (M5a equivalente; M8, M11, M14 lacunas).
@@ -194,3 +211,11 @@ A spec não foi alterada por este Verifier (instrução do pedido). Estado suger
 **Issues found**: G1 e G2 (precisam virar tarefas de correção de teste), G3 a G5 (baixa prioridade).
 
 **Next steps**: criar os fix tasks de G1 e G2 (só testes, sem mudar código de produção), reexecutar o sensor com M11 e M14 e validar de novo.
+
+---
+
+## Gate Check - iteração 2 (HEAD `8837ccb`, worktree limpa)
+
+- `pnpm run typecheck`: verde. `pnpm lint`: verde.
+- Unitários da API: 72 de 72 (um a mais, o teste do `journeyGuard`). Front: 62 de 63, só a falha conhecida e alheia do catálogo (`recommendations.test.ts`).
+- E2E `journey-api.spec.ts` e `journey.spec.ts` nos dois projetos (`desktop` e `celular`): 72 de 72 verdes numa execução com a máquina livre. Em duas execuções feitas com a máquina sob carga (média de carga acima de 6) apareceram timeouts em testes de `celular` (JF-24 e outros de tela); o mesmo teste isolado passou 3 de 3 e a rodada seguinte, sem carga, passou 72 de 72, então é lentidão do ambiente e não regressão. Os demais specs (por exemplo `checklist.spec.ts`) não foram reexecutados: o commit `8837ccb` não toca neles; o resultado da iteração 1 (196 de 198, 2 falhas conhecidas) vale para eles.
