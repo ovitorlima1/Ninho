@@ -152,8 +152,8 @@ T11
 
 **Done when**:
 
-- [ ] E2E API: 401 sem sessão; conta com data prevista recebe `gestating` sem bebê; conta sem data recebe `null`; duas leituras simultâneas deixam uma jornada (conferido no banco)
-- [ ] Full gate passa
+- [x] E2E API: 401 sem sessão; conta com data prevista recebe `gestating` sem bebê; conta sem data recebe `null`; duas leituras simultâneas deixam uma jornada (conferido no banco)
+- [x] Full gate passa
 
 **Tests**: e2e
 **Gate**: full

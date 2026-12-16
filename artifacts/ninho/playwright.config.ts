@@ -55,6 +55,7 @@ export default defineConfig({
         EMAIL_OUTBOX_DIR: E2E_OUTBOX_DIR,
         MEDIA_DIR: E2E_MEDIA_DIR,
         PUBLIC_APP_URL: "https://ninho.test",
+        NINHO_JORNADA: "1",
       },
     },
     {
