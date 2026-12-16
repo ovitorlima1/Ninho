@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { babyAgeLabel } from "../src/lib/baby-age";
 import { createAccount, expectAccessible, isoDaysFromToday } from "./support";
 
 /** Jornada da família pela tela (spec `jornada-familiar`). O E2E roda com NINHO_JORNADA=1. */
@@ -94,3 +95,77 @@ test.describe("nascimento no Perfil", () => {
   });
 });
 
+
+test.describe("bebê no Início", () => {
+  test("JF-10/JF-11: depois do registro o Início mostra o bebê e a idade, sem semanas e sem aviso", async ({ page }) => {
+    await createAccount(page, { dueDate: isoDaysFromToday(-3) });
+    await page.goto("/dashboard");
+    await expect(page.getByText("A chegada pode ser a qualquer momento.")).toBeVisible();
+
+    const birthDate = isoDaysFromToday(-40);
+    expect((await page.request.put("/api/me/journey/birth", { data: { displayName: "Matteo", birthDate } })).ok()).toBe(true);
+    await page.reload();
+    const card = page.getByTestId("baby-card");
+    await expect(card.getByRole("heading", { name: "Olá, Matteo!" })).toBeVisible();
+    await expect(card).toContainText(babyAgeLabel(birthDate, isoDaysFromToday(0)));
+    await expect(page.locator(".overview-week")).toHaveCount(0);
+    await expect(page.getByText("a data prevista chegou.")).toHaveCount(0);
+    await expect(page.getByText("A chegada pode ser a qualquer momento.")).toHaveCount(0);
+    await expectAccessible(page);
+    await expectNoSideScroll(page);
+
+    await page.goto("/milestones");
+    await expect(page.getByText("A chegada pode ser a qualquer momento.")).toHaveCount(0);
+    await page.goto("/profile");
+    await expect(page.getByTestId("profile-card-meta")).toHaveText(`Matteo · ${babyAgeLabel(birthDate, isoDaysFromToday(0))}`);
+  });
+
+  test("borda: no dia do nascimento o Início mostra 'Nasceu hoje'", async ({ page }) => {
+    await createAccount(page);
+    await page.request.put("/api/me/journey/birth", { data: { displayName: "Lia", birthDate: isoDaysFromToday(0) } });
+    await page.goto("/dashboard");
+    await expect(page.getByTestId("baby-card")).toContainText("Nasceu hoje");
+  });
+
+  test("JF-12: com a data prevista passada, o aviso abre o registro do nascimento", async ({ page }) => {
+    await createAccount(page, { dueDate: isoDaysFromToday(-2) });
+    await page.goto("/milestones");
+    await page.getByTestId("button-arrival-register-birth").click();
+    await expect(page).toHaveURL(/\/profile/);
+    const dialog = page.getByRole("dialog", { name: "O bebê chegou?" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByTestId("input-birth-name").fill("Teo");
+    await dialog.getByTestId("input-birth-date").fill(isoDaysFromToday(-1));
+    await dialog.getByTestId("button-confirm-birth").click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(/\/profile$/);
+    await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: "Início", exact: true }).click();
+    await expect(page.getByTestId("baby-card")).toContainText("1 dia");
+  });
+
+  test("JF-13: corrigir a data muda a idade sem recarregar a página", async ({ page }) => {
+    await createAccount(page);
+    await page.request.put("/api/me/journey/birth", { data: { displayName: "Lia", birthDate: isoDaysFromToday(-3) } });
+    await page.goto("/profile");
+    await page.getByTestId("button-edit-birth").click();
+    const dialog = page.getByRole("dialog", { name: "Dados do nascimento" });
+    await dialog.getByTestId("input-birth-date").fill(isoDaysFromToday(-10));
+    await dialog.getByTestId("button-confirm-birth").click();
+    await expect(dialog).toHaveCount(0);
+    await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: "Início", exact: true }).click();
+    await expect(page.getByTestId("baby-card")).toContainText("10 dias");
+  });
+
+  test("JF-17: os endereços de antes continuam abrindo as mesmas telas", async ({ page }) => {
+    await createAccount(page);
+    await page.request.put("/api/me/journey/birth", { data: { displayName: "Lia", birthDate: isoDaysFromToday(-3) } });
+    const screens: [string, string][] = [
+      ["/dashboard", "Início"], ["/checklist", "Lista"], ["/gifts", "Lista"], ["/recommendations", "Lista"],
+      ["/milestones", "Marcos"], ["/budget", "Orçamento"], ["/profile", "Perfil"],
+    ];
+    for (const [path, heading] of screens) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1, name: heading }), path).toBeVisible();
+    }
+  });
+});

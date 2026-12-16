@@ -268,8 +268,8 @@ T11
 
 **Done when**:
 
-- [ ] E2E tela: depois do registro o Início mostra "Olá, {nome}!" e a idade, sem semanas e sem aviso; conta com data passada vê o aviso e o botão abre o diálogo; corrigir a data muda a idade sem recarregar; endereços antigos abrem as mesmas telas
-- [ ] Full gate passa
+- [x] E2E tela: depois do registro o Início mostra "Olá, {nome}!" e a idade, sem semanas e sem aviso; conta com data passada vê o aviso e o botão abre o diálogo; corrigir a data muda a idade sem recarregar; endereços antigos abrem as mesmas telas
+- [x] Full gate passa
 
 **Tests**: e2e
 **Gate**: full

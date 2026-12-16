@@ -3,6 +3,7 @@ import { CalendarDays, Check, CheckCircle2 } from "lucide-react";
 import { type ServerGiftShare, type ServerJourney, type ServerProfile, type UpdateProfileInput } from "@/lib/api";
 import { calcGestation, formatGestation, getDueDateBounds, validateDueDate } from "@/lib/gestation";
 import { initialsFor } from "@/lib/format";
+import { babyAgeLabel, todayIso } from "@/lib/baby-age";
 import { GiftShareCard } from "@/features/profile/gift-share-card";
 import { PixCard } from "@/features/gift-lists/pix-card";
 import { AccountSection } from "@/features/profile/account-section";
@@ -64,8 +65,15 @@ export function ProfilePanel({
 
   // Mesma regra do avatar do topo (primeira e última palavra): antes, "Ana Lima" virava "AN" aqui e "AL" lá.
   const initials = initialsFor(profile.displayName);
-  const gestation = calcGestation(profile.dueDate);
+  const tracking = !journeyEnabled || !journey || journey.status === "gestating";
+  const gestation = tracking ? calcGestation(profile.dueDate) : null;
   const week = gestation?.week ?? null;
+  const bornBaby = journeyEnabled && journey?.status === "born" ? journey.baby : null;
+  const cardMeta = bornBaby
+    ? `${bornBaby.displayName} · ${babyAgeLabel(bornBaby.birthDate, todayIso())}`
+    : journeyEnabled && journey?.status === "ended"
+      ? "Acompanhamento encerrado"
+      : gestation ? `${formatGestation(gestation)} de 40` : "Data prevista não informada";
   const canSave = isDirty && !dueDateError && saveState !== "saving";
 
   return (
@@ -78,7 +86,7 @@ export function ProfilePanel({
         <div className="avatar" aria-hidden>{initials}</div>
         <div>
           <p className="profile-card-name">{profile.displayName || "Seu perfil"}</p>
-          <p className="profile-card-meta">{gestation ? `${formatGestation(gestation)} de 40` : "Data prevista não informada"}</p>
+          <p className="profile-card-meta" data-testid="profile-card-meta">{cardMeta}</p>
         </div>
       </div>
       <div className="card profile-form">

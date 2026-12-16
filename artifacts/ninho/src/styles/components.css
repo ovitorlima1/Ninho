@@ -1122,6 +1122,17 @@
   .birth-summary dd { color: var(--color-ink); font-weight: 600; }
   .birth-measures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
   @media (max-width: 380px) { .birth-measures { grid-template-columns: minmax(0, 1fr); } }
+  .baby-card {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-5);
+    border-radius: var(--radius-xl);
+    color: var(--color-on-tile-lilac);
+    background: var(--color-tile-lilac);
+  }
+  .baby-card .eyebrow { color: inherit; }
+  .baby-card-title { font-size: var(--text-2xl); font-weight: 800; line-height: var(--leading-tight); letter-spacing: var(--tracking-display); overflow-wrap: anywhere; }
+  .baby-card-age { font-weight: 600; font-variant-numeric: tabular-nums; }
   .journey-end-link { justify-self: start; color: var(--color-ink-muted); font-size: var(--text-sm); }
 
   /* Lista para presentes: bloco pêssego (datas, eventos e presentes no design system). */

@@ -1,6 +1,6 @@
 import { CalendarDays, CheckCircle2, Circle, ClipboardCheck, Gift, Heart, Sparkles } from "lucide-react";
 import { Progress } from "@/components/progress";
-import { type ServerMilestone, type ServerProfile } from "@/lib/api";
+import { type ServerJourney, type ServerMilestone, type ServerProfile } from "@/lib/api";
 import { calcGestation, formatGestation } from "@/lib/gestation";
 import { getNextMilestone } from "@/lib/milestones";
 import { ArrivalNotice } from "@/features/timeline/arrival-notice";
@@ -8,14 +8,19 @@ import { ArrivalNotice } from "@/features/timeline/arrival-notice";
 const GESTATION_WEEKS = Array.from({ length: 40 }, (_, index) => index + 1);
 
 export function TimelinePanel({
-  milestones: miles, profile, onToggle, isActionPending,
+  milestones: miles, profile, onToggle, isActionPending, journey,
 }: {
   milestones: ServerMilestone[];
   profile: ServerProfile;
   onToggle: (id: number, completed: boolean) => void;
   isActionPending: boolean;
+  /** `undefined` com a jornada desligada: a tela é a de antes. */
+  journey?: ServerJourney | null;
 }) {
-  const gestation = calcGestation(profile.dueDate);
+  // Encerrado: sem semanas. Nascido: os marcos ficam como histórico, sem o aviso de chegada.
+  const ended = journey?.status === "ended";
+  const tracking = !journey || journey.status === "gestating";
+  const gestation = ended ? null : calcGestation(profile.dueDate);
   const week = gestation?.week ?? null;
   const displayWeek = week;
   const trimester = week === null ? null : week <= 13 ? 1 : week <= 27 ? 2 : 3;
@@ -30,12 +35,14 @@ export function TimelinePanel({
         <p className="screen-lead">Cada marco tem uma semana sugerida. Marque quando resolver — sem pressa.</p>
       </div>
 
-      {gestation?.isOverdue && <ArrivalNotice />}
+      {tracking && gestation?.isOverdue && <ArrivalNotice canRegisterBirth={journey !== undefined} />}
 
       {!gestation ? (
         <div className="empty-state">
           <CalendarDays size={28} aria-hidden />
-          <p>Informe a data prevista no seu perfil para ver sua semana e os marcos no tempo certo.</p>
+          <p>{ended
+            ? "Acompanhamento encerrado. As semanas voltam se você retomar o acompanhamento no Perfil."
+            : "Informe a data prevista no seu perfil para ver sua semana e os marcos no tempo certo."}</p>
         </div>
       ) : (
         <section className="card gestation-card" aria-labelledby="gestation-title">
