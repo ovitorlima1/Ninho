@@ -222,8 +222,8 @@ T11
 
 **Done when**:
 
-- [ ] E2E API: workspace traz `features.journey` e a jornada; data prevista nova no perfil chega à jornada `gestating` e não muda jornada `born`; exportação tem jornada e bebê sem `userId`; exclusão apaga as duas tabelas; `/api/gift/:token` e `/api/lists/:token` sem data, hora, peso, comprimento e estado
-- [ ] Full gate passa
+- [x] E2E API: workspace traz `features.journey` e a jornada; data prevista nova no perfil chega à jornada `gestating` e não muda jornada `born`; exportação tem jornada e bebê sem `userId`; exclusão apaga as duas tabelas; `/api/gift/:token` e `/api/lists/:token` sem data, hora, peso, comprimento e estado
+- [x] Full gate passa
 
 **Tests**: e2e
 **Gate**: full

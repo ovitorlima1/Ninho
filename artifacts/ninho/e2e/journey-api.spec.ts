@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { withTestDb } from "./db";
-import { createAccount, isoDaysFromToday } from "./support";
+import { createAccount, isoDaysFromToday, PASSWORD } from "./support";
 
 /** Jornada da família pela API (spec `jornada-familiar`). O E2E roda com NINHO_JORNADA=1. */
 
@@ -275,5 +275,96 @@ test.describe("encerrar e retomar", () => {
   test("JF-18: sem sessão encerrar e retomar respondem 401", async ({ request }) => {
     expect((await request.post("/api/me/journey/end")).status()).toBe(401);
     expect((await request.post("/api/me/journey/resume")).status()).toBe(401);
+  });
+});
+
+test.describe("jornada no resto da conta", () => {
+  test("JF-17: o workspace traz a chave da jornada ligada e a jornada da conta", async ({ page }) => {
+    const dueDate = isoDaysFromToday(20);
+    await createAccount(page, { dueDate });
+    const workspace = await (await page.request.get("/api/me/workspace")).json() as { features: { journey: boolean }; journey: JourneyView | null };
+    expect(workspace.features).toEqual({ journey: true });
+    expect(workspace.journey).toEqual({ status: "gestating", dueDate, endedAt: null, baby: null });
+  });
+
+  test("JF-16: data prevista nova no perfil chega à jornada gestante e não muda a nascida", async ({ page }) => {
+    await createAccount(page, { dueDate: isoDaysFromToday(20) });
+    await readJourney(page);
+    const newDue = isoDaysFromToday(27);
+    expect((await page.request.put("/api/me/profile", { data: { dueDate: newDue } })).ok()).toBe(true);
+    expect((await readJourney(page))?.dueDate).toBe(newDue);
+
+    // Apagar a data prevista deixa a jornada sem data (caso de borda).
+    expect((await page.request.put("/api/me/profile", { data: { dueDate: null } })).ok()).toBe(true);
+    expect((await readJourney(page))?.dueDate).toBeNull();
+
+    expect((await page.request.put("/api/me/profile", { data: { dueDate: newDue } })).ok()).toBe(true);
+    await putBirth(page, BIRTH);
+    expect((await page.request.put("/api/me/profile", { data: { dueDate: isoDaysFromToday(60) } })).ok()).toBe(true);
+    expect(await readJourney(page)).toMatchObject({ status: "born", dueDate: newDue });
+  });
+
+  test("JF-20: os links públicos não mostram data, hora, peso, comprimento nem estado", async ({ page, request }) => {
+    await createAccount(page);
+    await putBirth(page, BIRTH);
+    const share = await page.request.post("/api/me/share", { data: {} });
+    expect(share.ok()).toBe(true);
+    const { token: giftToken } = await share.json() as { token: string };
+    const created = await page.request.post("/api/me/lists", { data: { template: "cha-de-bebe" } });
+    const { id } = await created.json() as { id: number };
+    const { list } = await (await page.request.get(`/api/me/lists/${id}`)).json() as { list: { token: string } };
+
+    for (const path of [`/api/gift/${giftToken}`, `/api/lists/${list.token}`]) {
+      const response = await request.get(path);
+      expect(response.status(), path).toBe(200);
+      const text = await response.text();
+      // A data de nascimento (3 dias atrás) não aparece em lugar nenhum da resposta.
+      expect(text, path).not.toContain(BIRTH.birthDate);
+      const keys = new Set<string>();
+      const values = new Set<unknown>();
+      const walk = (node: unknown) => {
+        if (Array.isArray(node)) node.forEach(walk);
+        else if (node && typeof node === "object") {
+          for (const [key, value] of Object.entries(node)) { keys.add(key); walk(value); }
+        } else values.add(node);
+      };
+      walk(JSON.parse(text));
+      for (const key of ["birthDate", "birthTime", "birthWeightG", "birthLengthCm", "birthLengthMm", "journey", "status", "dueDate"]) {
+        expect([...keys], `${path} tem a chave ${key}`).not.toContain(key);
+      }
+      for (const value of ["born", "gestating", "ended", "14:05"]) {
+        expect([...values], `${path} tem o valor ${value}`).not.toContain(value);
+      }
+    }
+  });
+
+  test("JF-22: a exportação traz a jornada e o bebê, sem o dono", async ({ page }) => {
+    const dueDate = isoDaysFromToday(3);
+    await createAccount(page, { dueDate });
+    await putBirth(page, BIRTH);
+    const exported = await (await page.request.get("/api/me/export")).json() as {
+      pregnancyJourneys: Record<string, unknown>[]; babies: Record<string, unknown>[];
+    };
+    expect(exported.pregnancyJourneys).toHaveLength(1);
+    expect(exported.pregnancyJourneys[0]).toMatchObject({ status: "born", dueDate });
+    expect(exported.pregnancyJourneys[0]).not.toHaveProperty("userId");
+    expect(exported.babies).toHaveLength(1);
+    expect(exported.babies[0]).toMatchObject({
+      displayName: "Matteo Zylberstajn", birthDate: BIRTH.birthDate, birthTime: "14:05", birthWeightG: 3250, birthLengthMm: 495,
+    });
+    expect(exported.babies[0]).not.toHaveProperty("userId");
+  });
+
+  test("JF-23: excluir a conta apaga a jornada e o bebê", async ({ page }) => {
+    const { email } = await createAccount(page);
+    await putBirth(page, BIRTH);
+    const userId = await userIdOf(email);
+    const deleted = await page.request.delete("/api/me/account", { data: { password: PASSWORD, confirmation: "EXCLUIR" } });
+    expect(deleted.status(), await deleted.text()).toBe(204);
+    const counts = await withTestDb(async (db) => ({
+      journeys: Number((await db.query<{ n: string }>("SELECT count(*) AS n FROM pregnancy_journeys WHERE user_id = $1", [userId])).rows[0]!.n),
+      babies: Number((await db.query<{ n: string }>("SELECT count(*) AS n FROM babies WHERE user_id = $1", [userId])).rows[0]!.n),
+    }));
+    expect(counts).toEqual({ journeys: 0, babies: 0 });
   });
 });

@@ -122,3 +122,15 @@ export async function resumeJourney(userId: string): Promise<JourneyView> {
     return journeyView(tx, resumed!);
   });
 }
+
+/**
+ * A data prevista é editada no Perfil; enquanto a jornada está em `gestating`,
+ * a jornada acompanha. Nascido ou encerrado, a jornada guarda a data que tinha.
+ */
+export async function syncDueDate(executor: Executor, userId: string, dueDate: string | null): Promise<void> {
+  await executor.update(pregnancyJourneys).set({ dueDate, updatedAt: new Date() }).where(and(
+    eq(pregnancyJourneys.userId, userId),
+    isNull(pregnancyJourneys.archivedAt),
+    eq(pregnancyJourneys.status, "gestating"),
+  ));
+}

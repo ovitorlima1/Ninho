@@ -4,6 +4,7 @@ import { db } from "@workspace/db";
 import {
   authSessions,
   authUsers,
+  babies,
   budgetCategories,
   checklistCategories,
   checklistItems,
@@ -19,6 +20,7 @@ import {
   milestones,
   passwordResetTokens,
   pixAccounts,
+  pregnancyJourneys,
   profiles,
 } from "@workspace/db/schema";
 import { expiredSessionCookie, verifyPassword } from "../lib/auth";
@@ -66,6 +68,8 @@ router.get("/export", requireAuth, async (req, res) => {
     const listItems = await db.select().from(giftListItems).where(eq(giftListItems.userId, userId)).orderBy(asc(giftListItems.id));
     const pledges = await db.select().from(giftPledges).where(eq(giftPledges.userId, userId)).orderBy(asc(giftPledges.id));
     const [pix] = await db.select().from(pixAccounts).where(eq(pixAccounts.userId, userId));
+    const journeys = await db.select().from(pregnancyJourneys).where(eq(pregnancyJourneys.userId, userId)).orderBy(asc(pregnancyJourneys.id));
+    const babyRows = await db.select().from(babies).where(eq(babies.userId, userId)).orderBy(asc(babies.id));
     const photos = await db.select().from(mediaFiles).where(eq(mediaFiles.userId, userId)).orderBy(asc(mediaFiles.id));
     const sessions = await db
       .select({ createdAt: authSessions.createdAt, lastSeenAt: authSessions.lastSeenAt, expiresAt: authSessions.expiresAt, revokedAt: authSessions.revokedAt })
@@ -92,6 +96,9 @@ router.get("/export", requireAuth, async (req, res) => {
       giftListItems: listItems.map(omitOwner),
       giftPledges: pledges.map(({ manageTokenHash: _hash, ...pledge }) => omitOwner(pledge)),
       pixAccount: pix ? omitOwner(pix) : null,
+      // Gestação e bebê (jornada da família); comprimento ao nascer em milímetros.
+      pregnancyJourneys: journeys.map(omitOwner),
+      babies: babyRows.map(omitOwner),
       // As fotos em si ficam nos endereços abaixo; o item aponta para a dele por `photoKey`.
       photos: photos.map(({ key, bytes, width, height, createdAt }) => ({
         key, bytes, width, height, createdAt, url: `${process.env.PUBLIC_APP_URL ?? ""}/api/media/${key}`,
@@ -149,6 +156,8 @@ router.delete("/account", requireAuth, async (req, res) => {
       await tx.delete(checklistCategories).where(eq(checklistCategories.userId, userId));
       await tx.delete(checklists).where(eq(checklists.userId, userId));
       await tx.delete(milestones).where(eq(milestones.userId, userId));
+      await tx.delete(babies).where(eq(babies.userId, userId));
+      await tx.delete(pregnancyJourneys).where(eq(pregnancyJourneys.userId, userId));
       await tx.delete(budgetCategories).where(eq(budgetCategories.userId, userId));
       await tx.delete(profiles).where(eq(profiles.userId, userId));
       await tx.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, userId));
