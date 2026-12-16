@@ -106,8 +106,8 @@ T11
 
 **Done when**:
 
-- [ ] Testes: amanhã UTC aceito, depois de amanhã recusado; 3 anos exatos aceito, um dia antes recusado; transições válidas e inválidas; flag "1" liga, ausente ou "0" desliga; 49,5 cm vira 495 mm
-- [ ] Quick gate passa
+- [x] Testes: amanhã UTC aceito, depois de amanhã recusado; 3 anos exatos aceito, um dia antes recusado; transições válidas e inválidas; flag "1" liga, ausente ou "0" desliga; 49,5 cm vira 495 mm
+- [x] Quick gate passa
 
 **Tests**: unit
 **Gate**: quick
