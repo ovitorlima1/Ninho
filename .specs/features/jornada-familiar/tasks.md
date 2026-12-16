@@ -82,9 +82,9 @@ T11
 
 **Done when**:
 
-- [ ] Índice único parcial por conta e índice único de bebê por jornada criados
-- [ ] `pnpm --filter @workspace/db push` aplica sem `--force` numa base com dados antigos
-- [ ] Build gate passa
+- [x] Índice único parcial por conta e índice único de bebê por jornada criados
+- [x] `pnpm --filter @workspace/db push` aplica sem `--force` numa base com dados antigos
+- [x] Build gate passa
 
 **Tests**: none
 **Gate**: build

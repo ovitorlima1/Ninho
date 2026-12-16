@@ -25,7 +25,7 @@ export const insertProfileSchema = createInsertSchema(profiles).omit({
 
 const optionalText = (max: number) => z.string().trim().max(max).optional().nullable();
 const optionalName = z.string().trim().min(1).max(120).optional().nullable();
-const isoDate = z
+export const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Use uma data válida.")
   .refine((value) => {
