@@ -175,9 +175,9 @@ T11
 
 **Done when**:
 
-- [ ] E2E API: registro feliz; envio repetido mantém um bebê com o mesmo id no banco; 400 para nome vazio, data futura, data antiga, data inexistente, hora, peso e comprimento fora da faixa; `babyName` do perfil atualizado; conta sem data prevista; correção apaga opcionais; `ownerUserId`/`journeyId` no corpo não afetam outra conta; 409 com jornada `ended`
-- [ ] Log da API durante os testes não contém o nome do bebê
-- [ ] Full gate passa
+- [x] E2E API: registro feliz; envio repetido mantém um bebê com o mesmo id no banco; 400 para nome vazio, data futura, data antiga, data inexistente, hora, peso e comprimento fora da faixa; `babyName` do perfil atualizado; conta sem data prevista; correção apaga opcionais; `ownerUserId`/`journeyId` no corpo não afetam outra conta; 409 com jornada `ended`
+- [x] Log da API durante os testes não contém o nome do bebê
+- [x] Full gate passa
 
 **Tests**: e2e
 **Gate**: full

@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@workspace/db";
-import { babies, pregnancyJourneys, profiles, type Baby, type Journey } from "@workspace/db/schema";
-import { toJourneyView, type JourneyView } from "./journey-rules";
+import { babies, pregnancyJourneys, profiles, type Baby, type BirthInput, type Journey } from "@workspace/db/schema";
+import { canTransition, lengthCmToMm, toJourneyView, type JourneyView } from "./journey-rules";
 
 type Db = typeof db;
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
@@ -41,4 +41,42 @@ export async function ensureJourney(userId: string): Promise<JourneyView | null>
   await db.insert(pregnancyJourneys).values({ userId, status: "gestating", dueDate: profile.dueDate }).onConflictDoNothing();
   const created = await findActiveJourney(db, userId);
   return created ? journeyView(db, created) : null;
+}
+
+export class JourneyConflict extends Error {}
+
+/**
+ * Registra ou corrige o nascimento numa transação: cria a jornada se faltar,
+ * grava o bebê (um por jornada; repetir o envio atualiza o mesmo), marca a
+ * jornada como `born` e copia o nome para o perfil.
+ */
+export async function registerBirth(userId: string, input: BirthInput): Promise<JourneyView> {
+  return db.transaction(async (tx) => {
+    let journey = await findActiveJourney(tx, userId);
+    if (!canTransition(journey?.status ?? null, "register")) {
+      throw new JourneyConflict("Retome o acompanhamento antes de registrar o nascimento.");
+    }
+    if (!journey) {
+      const [profile] = await tx.select({ dueDate: profiles.dueDate }).from(profiles).where(eq(profiles.userId, userId));
+      await tx.insert(pregnancyJourneys).values({ userId, status: "born", dueDate: profile?.dueDate ?? null }).onConflictDoNothing();
+      journey = await findActiveJourney(tx, userId);
+      if (!journey) throw new Error("journey not created");
+    }
+
+    const now = new Date();
+    const values = {
+      displayName: input.displayName,
+      birthDate: input.birthDate,
+      birthTime: input.birthTime ?? null,
+      birthWeightG: input.birthWeightG ?? null,
+      birthLengthMm: input.birthLengthCm == null ? null : lengthCmToMm(input.birthLengthCm),
+      updatedAt: now,
+    };
+    await tx.insert(babies).values({ journeyId: journey.id, userId, ...values })
+      .onConflictDoUpdate({ target: babies.journeyId, set: values });
+    const [born] = await tx.update(pregnancyJourneys).set({ status: "born", updatedAt: now })
+      .where(eq(pregnancyJourneys.id, journey.id)).returning();
+    await tx.update(profiles).set({ babyName: input.displayName, updatedAt: now }).where(eq(profiles.userId, userId));
+    return journeyView(tx, born!);
+  });
 }

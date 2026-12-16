@@ -64,8 +64,8 @@ export const BIRTH_LENGTH_RANGE_CM = { min: 20, max: 65 } as const;
  */
 export const birthInputSchema = z.object({
   displayName: z.string({ error: "Informe o nome do bebê." }).trim().min(1, "Informe o nome do bebê.").max(120, "Informe o nome do bebê."),
-  birthDate: isoDate,
-  birthTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a hora no formato 00:00.").optional().nullable(),
+  birthDate: z.string({ error: "Use uma data válida." }).pipe(isoDate),
+  birthTime: z.string({ error: "Use a hora no formato 00:00." }).regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a hora no formato 00:00.").optional().nullable(),
   birthWeightG: z
     .number({ error: "O peso deve ficar entre 300 e 7000 g." })
     .int("O peso deve ficar entre 300 e 7000 g.")

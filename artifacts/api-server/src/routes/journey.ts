@@ -1,7 +1,9 @@
 import { Router, type NextFunction, type Request, type Response } from "express";
 import { requireAuth } from "../middlewares/requireAuth";
-import { isJourneyEnabled } from "../lib/journey-rules";
-import { ensureJourney } from "../lib/journey-store";
+import { birthInputSchema } from "@workspace/db/schema";
+import { ensureUserInitialized } from "../lib/seed";
+import { birthDateProblem, isJourneyEnabled } from "../lib/journey-rules";
+import { ensureJourney, JourneyConflict, registerBirth } from "../lib/journey-store";
 
 /**
  * Jornada da família (gestação e bebê). As rotas são no singular: operam só
@@ -28,6 +30,42 @@ router.get("/journey", async (req, res) => {
   } catch (err) {
     req.log.error({ err }, "journey read error");
     res.status(500).json({ error: "Não foi possível carregar a jornada agora." });
+  }
+});
+
+/**
+ * PUT /api/me/journey/birth — registra ou corrige o nascimento. Repetir o mesmo
+ * envio não cria outro bebê. Ids e dono no corpo são descartados pelo esquema.
+ * Nada do bebê vai para o log (JF-21).
+ */
+router.put("/journey/birth", async (req, res) => {
+  const userId = res.locals.userId as string;
+  const parsed = birthInputSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]!;
+    res.status(400).json({ error: issue.message, field: String(issue.path[0] ?? "") });
+    return;
+  }
+  const problem = birthDateProblem(parsed.data.birthDate, new Date());
+  if (problem) {
+    res.status(400).json({
+      error: problem === "future" ? "A data de nascimento não pode estar no futuro." : "Use uma data válida.",
+      field: "birthDate",
+    });
+    return;
+  }
+  try {
+    await ensureUserInitialized(userId);
+    const journey = await registerBirth(userId, parsed.data);
+    req.log.info({ event: "journey_birth_registered" }, "journey birth registered");
+    res.json({ journey });
+  } catch (err) {
+    if (err instanceof JourneyConflict) {
+      res.status(409).json({ error: err.message });
+      return;
+    }
+    req.log.error({ err }, "journey birth error");
+    res.status(500).json({ error: "Não foi possível registrar o nascimento agora." });
   }
 });
 
