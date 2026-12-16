@@ -107,6 +107,9 @@ export function WorkspacePage({ userId: uid }: { userId: string }) {
       shareLoading={ws.shareLoading}
       shareError={ws.shareError}
       sharedListName={lists.length > 1 ? lists[0]!.name : null}
+      journeyEnabled={workspaceQuery.data.features?.journey ?? false}
+      journey={workspaceQuery.data.journey ?? null}
+      onNotify={(message) => ws.showActionFeedback({ tone: "success", message })}
     />
   );
   const recommendationsPanel = (

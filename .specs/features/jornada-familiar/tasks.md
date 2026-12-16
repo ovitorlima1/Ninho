@@ -245,8 +245,8 @@ T11
 
 **Done when**:
 
-- [ ] E2E tela (375 e 1280): Perfil mostra "Registrar nascimento"; nome pré-preenchido; erro em texto junto do campo; registro feliz mostra o resumo; "Corrigir dados" altera; axe sem violação
-- [ ] Full gate passa
+- [x] E2E tela (375 e 1280): Perfil mostra "Registrar nascimento"; nome pré-preenchido; erro em texto junto do campo; registro feliz mostra o resumo; "Corrigir dados" altera; axe sem violação
+- [x] Full gate passa
 
 **Tests**: e2e
 **Gate**: full

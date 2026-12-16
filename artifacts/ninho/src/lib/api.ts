@@ -88,6 +88,24 @@ export interface ServerMilestone {
 }
 
 export type GiftReservationStatus = "vou presentear" | "presenteado";
+/** Jornada da família: a gestação e, depois do nascimento, o bebê. */
+export type JourneyStatus = "gestating" | "born" | "ended";
+export interface ServerBaby {
+  displayName: string;
+  /** Data civil, "YYYY-MM-DD". */
+  birthDate: string;
+  /** "HH:MM". */
+  birthTime: string | null;
+  birthWeightG: number | null;
+  birthLengthCm: number | null;
+}
+export interface ServerJourney {
+  status: JourneyStatus;
+  dueDate: string | null;
+  endedAt: string | null;
+  baby: ServerBaby | null;
+}
+
 export interface Workspace {
   profile: ServerProfile;
   lists: ServerChecklist[];
@@ -95,6 +113,9 @@ export interface Workspace {
   items: ServerChecklistItem[];
   milestones: ServerMilestone[];
   giftReservations: ServerGiftReservation[];
+  /** Ausente em respostas antigas; `journey` só vem com a jornada ligada (NINHO_JORNADA). */
+  features?: { journey: boolean };
+  journey?: ServerJourney | null;
 }
 
 export interface PublicGiftItem {
@@ -207,6 +228,28 @@ export async function updateProfile(data: UpdateProfileInput): Promise<ServerPro
     method: "PUT",
     body: JSON.stringify(data),
   });
+}
+
+// ─── Jornada ──────────────────────────────────────────────────────────────────
+
+export type BirthInput = ServerBaby;
+
+export async function registerBirth(data: BirthInput): Promise<ServerJourney> {
+  const { journey } = await customFetch<{ journey: ServerJourney }>(`${API}/journey/birth`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+  return journey;
+}
+
+export async function endJourney(): Promise<ServerJourney> {
+  const { journey } = await customFetch<{ journey: ServerJourney }>(`${API}/journey/end`, { method: "POST" });
+  return journey;
+}
+
+export async function resumeJourney(): Promise<ServerJourney> {
+  const { journey } = await customFetch<{ journey: ServerJourney }>(`${API}/journey/resume`, { method: "POST" });
+  return journey;
 }
 
 // ─── Checklist ────────────────────────────────────────────────────────────────

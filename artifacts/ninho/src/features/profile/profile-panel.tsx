@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { CalendarDays, Check, CheckCircle2 } from "lucide-react";
-import { type ServerGiftShare, type ServerProfile, type UpdateProfileInput } from "@/lib/api";
+import { type ServerGiftShare, type ServerJourney, type ServerProfile, type UpdateProfileInput } from "@/lib/api";
 import { calcGestation, formatGestation, getDueDateBounds, validateDueDate } from "@/lib/gestation";
 import { initialsFor } from "@/lib/format";
 import { GiftShareCard } from "@/features/profile/gift-share-card";
 import { PixCard } from "@/features/gift-lists/pix-card";
 import { AccountSection } from "@/features/profile/account-section";
+import { BirthSection } from "@/features/journey/birth-section";
 
 export function ProfilePanel({
   profile, onSave, saveState, saveError, share, onCreateShare, onRevokeShare, shareLoading, shareError, sharedListName,
+  journeyEnabled, journey, onNotify,
 }: {
   profile: ServerProfile;
   onSave: (data: UpdateProfileInput) => void;
@@ -21,6 +23,10 @@ export function ProfilePanel({
   shareError: string | null;
   /** Nome da lista que o link mostra, quando a conta tem mais de uma (LC-R24). */
   sharedListName: string | null;
+  /** Jornada da família ligada (NINHO_JORNADA); desligada, a tela é a de antes. */
+  journeyEnabled: boolean;
+  journey: ServerJourney | null;
+  onNotify: (message: string) => void;
 }) {
   const dueDateBounds = getDueDateBounds();
   const [name, setName] = useState(profile.displayName || "");
@@ -155,6 +161,9 @@ export function ProfilePanel({
           </button>
         )}
       </div>
+      {journeyEnabled && (
+        <BirthSection userId={profile.userId} journey={journey} suggestedName={profile.babyName} onRegistered={onNotify} />
+      )}
       <GiftShareCard
         sharedListName={sharedListName}
         share={share}
