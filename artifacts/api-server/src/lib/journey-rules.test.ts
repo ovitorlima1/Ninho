@@ -1,7 +1,25 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { Baby, Journey } from "@workspace/db/schema";
-import { birthDateProblem, canTransition, isJourneyEnabled, lengthCmToMm, toJourneyView } from "./journey-rules";
+import type { Request, Response } from "express";
+import { birthDateProblem, canTransition, isJourneyEnabled, journeyGuard, lengthCmToMm, toJourneyView } from "./journey-rules";
+
+function runGuard(env: Record<string, string | undefined>) {
+  const sent: { status?: number; body?: unknown } = {};
+  let passed = false;
+  const res = {
+    status(code: number) { sent.status = code; return this; },
+    json(body: unknown) { sent.body = body; return this; },
+  } as unknown as Response;
+  journeyGuard(env)({} as Request, res, () => { passed = true; });
+  return { passed, ...sent };
+}
+
+test("JF-17: desligada, as rotas da jornada respondem 404 e não seguem adiante", () => {
+  assert.deepEqual(runGuard({}), { passed: false, status: 404, body: { error: "Não encontrado." } });
+  assert.deepEqual(runGuard({ NINHO_JORNADA: "0" }), { passed: false, status: 404, body: { error: "Não encontrado." } });
+  assert.deepEqual(runGuard({ NINHO_JORNADA: "1" }), { passed: true });
+});
 
 // 16/12/2026 às 23:30 UTC (20:30 em Brasília).
 const NOW = new Date("2026-12-16T23:30:00Z");

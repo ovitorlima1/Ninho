@@ -115,6 +115,8 @@ test.describe("bebê no Início", () => {
     await expectNoSideScroll(page);
 
     await page.goto("/milestones");
+    await expect(page.getByRole("heading", { level: 1, name: "Marcos" })).toBeVisible();
+    await expect(page.locator(".gestation-card")).toBeVisible();
     await expect(page.getByText("A chegada pode ser a qualquer momento.")).toHaveCount(0);
     await page.goto("/profile");
     await expect(page.getByTestId("profile-card-meta")).toHaveText(`Matteo · ${babyAgeLabel(birthDate, isoDaysFromToday(0))}`);

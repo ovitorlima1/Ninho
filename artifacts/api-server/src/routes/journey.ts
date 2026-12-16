@@ -1,8 +1,8 @@
-import { Router, type NextFunction, type Request, type Response } from "express";
+import { Router, type Request, type Response } from "express";
 import { requireAuth } from "../middlewares/requireAuth";
 import { birthInputSchema } from "@workspace/db/schema";
 import { ensureUserInitialized } from "../lib/seed";
-import { birthDateProblem, isJourneyEnabled } from "../lib/journey-rules";
+import { birthDateProblem, journeyGuard } from "../lib/journey-rules";
 import { endJourney, ensureJourney, JourneyConflict, registerBirth, resumeJourney } from "../lib/journey-store";
 
 /**
@@ -11,16 +11,7 @@ import { endJourney, ensureJourney, JourneyConflict, registerBirth, resumeJourne
  */
 const router = Router();
 
-/** Desligada (`NINHO_JORNADA` diferente de "1"), a jornada não existe para ninguém (JF-17). */
-function journeyEnabled(_req: Request, res: Response, next: NextFunction): void {
-  if (!isJourneyEnabled()) {
-    res.status(404).json({ error: "Não encontrado." });
-    return;
-  }
-  next();
-}
-
-router.use("/journey", journeyEnabled, requireAuth);
+router.use("/journey", journeyGuard(), requireAuth);
 
 /** GET /api/me/journey — a jornada da conta, ou `null` se ainda não houver. */
 router.get("/journey", async (req, res) => {

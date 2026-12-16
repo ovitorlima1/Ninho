@@ -1,9 +1,24 @@
+import type { NextFunction, Request, Response } from "express";
 import type { Baby, Journey, JourneyStatus } from "@workspace/db/schema";
 
 /** Regras puras da jornada (sem banco), testadas em `journey-rules.test.ts`. */
 
 export function isJourneyEnabled(env: Record<string, string | undefined> = process.env): boolean {
   return env.NINHO_JORNADA === "1";
+}
+
+/**
+ * Porta das rotas da jornada: desligada, responde 404 antes de qualquer
+ * autenticação, como se a rota não existisse (JF-17). A flag é lida a cada requisição.
+ */
+export function journeyGuard(env: Record<string, string | undefined> = process.env) {
+  return (_req: Request, res: Response, next: NextFunction): void => {
+    if (!isJourneyEnabled(env)) {
+      res.status(404).json({ error: "Não encontrado." });
+      return;
+    }
+    next();
+  };
 }
 
 function utcIsoDate(date: Date): string {
