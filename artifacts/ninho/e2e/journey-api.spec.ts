@@ -212,3 +212,68 @@ test.describe("registrar o nascimento", () => {
     expect((await request.put("/api/me/journey/birth", { data: BIRTH })).status()).toBe(401);
   });
 });
+
+test.describe("encerrar e retomar", () => {
+  async function listsSnapshot(page: Page) {
+    const workspace = await (await page.request.get("/api/me/workspace")).json() as Record<string, unknown>;
+    return { lists: workspace.lists, categories: workspace.categories, items: workspace.items, milestones: workspace.milestones };
+  }
+
+  test("JF-25/JF-26: encerrar sem motivo, retomar com a data do perfil, sem apagar nada", async ({ page }) => {
+    const dueDate = isoDaysFromToday(40);
+    await createAccount(page, { dueDate });
+    await readJourney(page);
+    const before = await listsSnapshot(page);
+
+    const ended = await page.request.post("/api/me/journey/end");
+    expect(ended.status()).toBe(200);
+    const endedJourney = (await ended.json()).journey as JourneyView;
+    expect(endedJourney).toMatchObject({ status: "ended", dueDate, baby: null });
+    expect(endedJourney.endedAt).not.toBeNull();
+    expect(await listsSnapshot(page)).toEqual(before);
+
+    // Repetir não muda nada.
+    expect((await page.request.post("/api/me/journey/end")).status()).toBe(200);
+
+    // A data prevista mudou no perfil enquanto estava encerrada: retomar usa a do perfil.
+    const newDue = isoDaysFromToday(45);
+    expect((await page.request.put("/api/me/profile", { data: { dueDate: newDue } })).ok()).toBe(true);
+    const resumed = await page.request.post("/api/me/journey/resume");
+    expect(resumed.status()).toBe(200);
+    expect((await resumed.json()).journey).toEqual({ status: "gestating", dueDate: newDue, endedAt: null, baby: null });
+    expect(await listsSnapshot(page)).toEqual(before);
+  });
+
+  test("JF-25: conta sem jornada pode encerrar; a jornada nasce encerrada", async ({ page }) => {
+    const { email } = await createAccount(page, { dueDate: null });
+    const ended = await page.request.post("/api/me/journey/end");
+    expect(ended.status()).toBe(200);
+    expect((await ended.json()).journey).toMatchObject({ status: "ended", dueDate: null, baby: null });
+    expect(await journeyRows(email)).toHaveLength(1);
+  });
+
+  test("JF-26: depois do nascimento, encerrar responde 409 e nada muda", async ({ page }) => {
+    await createAccount(page);
+    await putBirth(page, BIRTH);
+    const response = await page.request.post("/api/me/journey/end");
+    expect(response.status()).toBe(409);
+    expect(await response.json()).toEqual({ error: "O nascimento já foi registrado." });
+    expect((await readJourney(page))?.status).toBe("born");
+  });
+
+  test("JF-26: retomar o que não está encerrado responde 409", async ({ page }) => {
+    await createAccount(page);
+    await readJourney(page);
+    const gestating = await page.request.post("/api/me/journey/resume");
+    expect(gestating.status()).toBe(409);
+    expect(await gestating.json()).toEqual({ error: "O acompanhamento não está encerrado." });
+    await putBirth(page, BIRTH);
+    expect((await page.request.post("/api/me/journey/resume")).status()).toBe(409);
+    expect((await readJourney(page))?.status).toBe("born");
+  });
+
+  test("JF-18: sem sessão encerrar e retomar respondem 401", async ({ request }) => {
+    expect((await request.post("/api/me/journey/end")).status()).toBe(401);
+    expect((await request.post("/api/me/journey/resume")).status()).toBe(401);
+  });
+});

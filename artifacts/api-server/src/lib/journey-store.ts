@@ -80,3 +80,45 @@ export async function registerBirth(userId: string, input: BirthInput): Promise<
     return journeyView(tx, born!);
   });
 }
+
+async function profileDueDate(executor: Executor, userId: string): Promise<string | null> {
+  const [profile] = await executor.select({ dueDate: profiles.dueDate }).from(profiles).where(eq(profiles.userId, userId));
+  return profile?.dueDate ?? null;
+}
+
+/**
+ * Encerra o acompanhamento da gestação sem pedir motivo. Nada é apagado.
+ * Repetir em jornada já encerrada devolve a mesma jornada.
+ */
+export async function endJourney(userId: string): Promise<JourneyView> {
+  return db.transaction(async (tx) => {
+    const journey = await findActiveJourney(tx, userId);
+    if (journey?.status === "ended") return journeyView(tx, journey);
+    if (!canTransition(journey?.status ?? null, "end")) throw new JourneyConflict("O nascimento já foi registrado.");
+    const now = new Date();
+    if (!journey) {
+      await tx.insert(pregnancyJourneys)
+        .values({ userId, status: "ended", dueDate: await profileDueDate(tx, userId), endedAt: now })
+        .onConflictDoNothing();
+      const created = await findActiveJourney(tx, userId);
+      if (!created) throw new Error("journey not created");
+      return journeyView(tx, created);
+    }
+    const [ended] = await tx.update(pregnancyJourneys).set({ status: "ended", endedAt: now, updatedAt: now })
+      .where(eq(pregnancyJourneys.id, journey.id)).returning();
+    return journeyView(tx, ended!);
+  });
+}
+
+/** Retoma o acompanhamento encerrado, com a data prevista que está no perfil. */
+export async function resumeJourney(userId: string): Promise<JourneyView> {
+  return db.transaction(async (tx) => {
+    const journey = await findActiveJourney(tx, userId);
+    if (!journey || !canTransition(journey.status, "resume")) throw new JourneyConflict("O acompanhamento não está encerrado.");
+    const now = new Date();
+    const [resumed] = await tx.update(pregnancyJourneys)
+      .set({ status: "gestating", dueDate: await profileDueDate(tx, userId), endedAt: null, updatedAt: now })
+      .where(eq(pregnancyJourneys.id, journey.id)).returning();
+    return journeyView(tx, resumed!);
+  });
+}

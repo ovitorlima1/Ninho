@@ -3,7 +3,7 @@ import { requireAuth } from "../middlewares/requireAuth";
 import { birthInputSchema } from "@workspace/db/schema";
 import { ensureUserInitialized } from "../lib/seed";
 import { birthDateProblem, isJourneyEnabled } from "../lib/journey-rules";
-import { ensureJourney, JourneyConflict, registerBirth } from "../lib/journey-store";
+import { endJourney, ensureJourney, JourneyConflict, registerBirth, resumeJourney } from "../lib/journey-store";
 
 /**
  * Jornada da família (gestação e bebê). As rotas são no singular: operam só
@@ -68,5 +68,28 @@ router.put("/journey/birth", async (req, res) => {
     res.status(500).json({ error: "Não foi possível registrar o nascimento agora." });
   }
 });
+
+async function changeJourney(req: Request, res: Response, change: (userId: string) => ReturnType<typeof endJourney>, event: string) {
+  const userId = res.locals.userId as string;
+  try {
+    await ensureUserInitialized(userId);
+    const journey = await change(userId);
+    req.log.info({ event }, event);
+    res.json({ journey });
+  } catch (err) {
+    if (err instanceof JourneyConflict) {
+      res.status(409).json({ error: err.message });
+      return;
+    }
+    req.log.error({ err }, "journey change error");
+    res.status(500).json({ error: "Não foi possível atualizar o acompanhamento agora." });
+  }
+}
+
+/** POST /api/me/journey/end — encerra o acompanhamento da gestação (sem motivo). */
+router.post("/journey/end", (req, res) => changeJourney(req, res, endJourney, "journey_ended"));
+
+/** POST /api/me/journey/resume — volta a acompanhar a gestação. */
+router.post("/journey/resume", (req, res) => changeJourney(req, res, resumeJourney, "journey_resumed"));
 
 export default router;

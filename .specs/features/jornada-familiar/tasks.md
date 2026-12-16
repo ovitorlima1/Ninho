@@ -199,8 +199,8 @@ T11
 
 **Done when**:
 
-- [ ] E2E API: encerrar → `ended`; retomar → `gestating` com a data do perfil; 409 ao encerrar `born`; 409 ao retomar o que não está `ended`; nada apagado (listas iguais antes e depois)
-- [ ] Full gate passa
+- [x] E2E API: encerrar → `ended`; retomar → `gestating` com a data do perfil; 409 ao encerrar `born`; 409 ao retomar o que não está `ended`; nada apagado (listas iguais antes e depois)
+- [x] Full gate passa
 
 **Tests**: e2e
 **Gate**: full
