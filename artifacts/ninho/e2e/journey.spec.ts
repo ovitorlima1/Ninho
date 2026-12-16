@@ -169,3 +169,64 @@ test.describe("bebê no Início", () => {
     }
   });
 });
+
+test.describe("encerrar o acompanhamento", () => {
+  test("JF-25/JF-26: encerrar sem motivo, Início sem semanas, retomar devolve as semanas", async ({ page }) => {
+    await createAccount(page, { dueDate: isoDaysFromToday(70) });
+    await page.goto("/dashboard");
+    await expect(page.locator(".overview-week")).toBeVisible();
+
+    await page.goto("/profile");
+    await page.getByTestId("button-end-journey").click();
+    const dialog = page.getByRole("dialog", { name: "Encerrar o acompanhamento?" });
+    await expect(dialog).toContainText(
+      "As semanas e os avisos de chegada deixam de aparecer. Suas listas, presentes e orçamento continuam aqui. Você pode desfazer quando quiser.",
+    );
+    await expect(dialog.getByRole("textbox")).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: "Encerrar" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Voltar" })).toBeVisible();
+    await expectAccessible(page);
+
+    // "Voltar" não muda nada.
+    await dialog.getByRole("button", { name: "Voltar" }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(((await (await page.request.get("/api/me/journey")).json()) as { journey: { status: string } }).journey.status).toBe("gestating");
+
+    await page.getByTestId("button-end-journey").click();
+    await page.getByRole("dialog", { name: "Encerrar o acompanhamento?" }).getByRole("button", { name: "Encerrar" }).click();
+    await expect(page.getByRole("region", { name: "Acompanhamento encerrado" })).toBeVisible();
+    await expect(page.getByTestId("profile-card-meta")).toHaveText("Acompanhamento encerrado");
+
+    const nav = page.getByRole("navigation", { name: "Navegação principal" });
+    await nav.getByRole("link", { name: "Início", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Início" })).toBeVisible();
+    await expect(page.locator(".overview-week")).toHaveCount(0);
+    await expect(page.getByTestId("button-overview-set-due-date")).toHaveCount(0);
+    await nav.getByRole("link", { name: "Marcos", exact: true }).click();
+    await expect(page.locator(".gestation-card")).toHaveCount(0);
+    await expect(page.getByText("Acompanhamento encerrado.")).toBeVisible();
+
+    await nav.getByRole("link", { name: "Perfil", exact: true }).click();
+    await page.getByTestId("button-resume-journey").click();
+    await expect(page.getByRole("region", { name: "Nascimento" })).toBeVisible();
+    await nav.getByRole("link", { name: "Início", exact: true }).click();
+    await expect(page.locator(".overview-week")).toBeVisible();
+  });
+
+  test("JF-24: sair e entrar com outra conta não mostra o bebê da anterior", async ({ page }) => {
+    await createAccount(page);
+    await page.request.put("/api/me/journey/birth", { data: { displayName: "Bebê Da Conta A", birthDate: isoDaysFromToday(-3) } });
+    await page.goto("/dashboard");
+    await expect(page.getByTestId("baby-card")).toContainText("Bebê Da Conta A");
+
+    await page.goto("/profile");
+    await page.getByTestId("button-profile-sign-out").click();
+    await expect(page).toHaveURL(/\/sign-in/);
+
+    await createAccount(page);
+    await page.goto("/dashboard");
+    await expect(page.getByRole("heading", { level: 1, name: "Início" })).toBeVisible();
+    await expect(page.getByTestId("baby-card")).toHaveCount(0);
+    await expect(page.getByText("Bebê Da Conta A")).toHaveCount(0);
+  });
+});

@@ -291,8 +291,8 @@ T11
 
 **Done when**:
 
-- [ ] E2E tela: confirmação com o texto da spec; Início sem semanas; retomar devolve as semanas; sair e entrar com outra conta não mostra o bebê anterior
-- [ ] Full gate passa
+- [x] E2E tela: confirmação com o texto da spec; Início sem semanas; retomar devolve as semanas; sair e entrar com outra conta não mostra o bebê anterior
+- [x] Full gate passa
 
 **Tests**: e2e
 **Gate**: full
