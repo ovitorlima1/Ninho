@@ -129,8 +129,8 @@ T11
 
 **Done when**:
 
-- [ ] Testes: "Nasceu hoje", "1 dia", "30 dias", "1 mês", "1 mês e 12 dias", "11 meses e 30 dias", "1 ano", "1 ano e 2 meses", "2 anos"; nascido em 31/01 visto em 28/02 e 01/03; troca de horário de verão
-- [ ] Quick gate passa
+- [x] Testes: "Nasceu hoje", "1 dia", "30 dias", "1 mês", "1 mês e 12 dias", "11 meses e 30 dias", "1 ano", "1 ano e 2 meses", "2 anos"; nascido em 31/01 visto em 28/02 e 01/03; troca de horário de verão
+- [x] Quick gate passa
 
 **Tests**: unit
 **Gate**: quick
