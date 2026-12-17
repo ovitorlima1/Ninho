@@ -591,6 +591,7 @@ export function useWorkspace(uid: string) {
     recommendationFocusId,
     recommendationFeedback,
     actionFeedback,
+    showActionFeedback,
     dismissActionFeedback: () => setActionFeedback(null),
     pendingItemId,
     isAddPending: addItemMutation.isPending,

@@ -19,6 +19,7 @@ Códigos entre parênteses = achados da auditoria.
 | — | `listas-e-categorias` | pedido do dono (2026-10-13) | **Concluída** (PR #12, na main e no ar em 2026-10-13) | — |
 | — | `foto-do-produto` | diagnóstico p09; pedido do dono (2026-10-13) | **Código pronto na branch** (2026-10-13); falta PR e deploy (volume e serviço novos na VPS) | — |
 | — | `contato-do-convidado` | pedido do dono (2026-10-14) | **Concluída na branch** (2026-10-14); falta PR e deploy | — |
+| — | `jornada-familiar` | kit evolução familiar, fase 1 (2026-12-16) | **Concluída na branch** (2026-12-16), atrás de `NINHO_JORNADA`; falta PR e deploy | — |
 | — | `deploy-vps` | diagnóstico l04, l05, l09 | **Código pronto na branch** (2026-10-02); imagens ainda não construídas; falta o deploy na VPS | — |
 
 ## Marcos

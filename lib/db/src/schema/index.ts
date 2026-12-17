@@ -8,3 +8,4 @@ export * from "./guestContact";
 export * from "./giftSharing";
 export * from "./giftLists";
 export * from "./media";
+export * from "./journeys";
