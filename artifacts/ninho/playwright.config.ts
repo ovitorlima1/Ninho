@@ -7,6 +7,12 @@ const API_PORT = Number(process.env.E2E_API_PORT ?? 8790);
 const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 5190);
 const repoRoot = path.resolve(import.meta.dirname, "../..");
 
+// O navegador roda em America/Sao_Paulo (timezoneId abaixo). O runner, os workers
+// e a API herdam este TZ, para o "hoje" dos testes ser o mesmo da tela mesmo
+// entre 21h e 0h, quando a data UTC já virou.
+const TIMEZONE = "America/Sao_Paulo";
+process.env.TZ = TIMEZONE;
+
 /**
  * E2E contra a API e o Vite de verdade, num banco só de teste e em portas
  * próprias — não interfere no `pnpm dev` nem nos dados de desenvolvimento.
@@ -24,7 +30,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
     locale: "pt-BR",
-    timezoneId: "America/Sao_Paulo",
+    timezoneId: TIMEZONE,
     contextOptions: { reducedMotion: "reduce" },
     trace: "retain-on-failure",
   },
