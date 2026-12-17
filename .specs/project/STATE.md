@@ -76,7 +76,7 @@
 ## Todos
 
 - [x] Atualizar `replit.md` com a nova regra de "investido" (feito na Fase 0).
-- [ ] O catálogo de inspirações VENCEU em 2026-12-10: `recommendations.test.ts` e o E2E da aba Inspirações falham e as inspirações estão escondidas em produção. Renovar a curadoria.
+- [x] Catálogo de inspirações renovado em 2026-12-16 (vence 2027-03-16), no PR #18. Renovar de novo antes de 2027-03-02, quando o teste de alerta volta a falhar.
 - [ ] Conta de teste local `qa-ninho@teste.local` pode ser apagada do banco de dev quando não for mais útil.
 - [x] Fases 0–4 na `main` (PR #1); actions em Node 24 (PR #2); CI obrigatório na `main` pelo ruleset `main protegida` (2026-09-16).
 - [ ] Deploy da Fase 4: `db push` em produção (2 tabelas novas); todos precisarão entrar de novo; conferir `ALLOWED_ORIGINS` se houver outro domínio.
