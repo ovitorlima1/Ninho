@@ -1,14 +1,17 @@
 import { useState } from "react";
 import { CalendarDays, Check, CheckCircle2 } from "lucide-react";
-import { type ServerGiftShare, type ServerProfile, type UpdateProfileInput } from "@/lib/api";
+import { type ServerGiftShare, type ServerJourney, type ServerProfile, type UpdateProfileInput } from "@/lib/api";
 import { calcGestation, formatGestation, getDueDateBounds, validateDueDate } from "@/lib/gestation";
 import { initialsFor } from "@/lib/format";
+import { babyAgeLabel, todayIso } from "@/lib/baby-age";
 import { GiftShareCard } from "@/features/profile/gift-share-card";
 import { PixCard } from "@/features/gift-lists/pix-card";
 import { AccountSection } from "@/features/profile/account-section";
+import { BirthSection } from "@/features/journey/birth-section";
 
 export function ProfilePanel({
   profile, onSave, saveState, saveError, share, onCreateShare, onRevokeShare, shareLoading, shareError, sharedListName,
+  journeyEnabled, journey, onNotify,
 }: {
   profile: ServerProfile;
   onSave: (data: UpdateProfileInput) => void;
@@ -21,6 +24,10 @@ export function ProfilePanel({
   shareError: string | null;
   /** Nome da lista que o link mostra, quando a conta tem mais de uma (LC-R24). */
   sharedListName: string | null;
+  /** Jornada da família ligada (NINHO_JORNADA); desligada, a tela é a de antes. */
+  journeyEnabled: boolean;
+  journey: ServerJourney | null;
+  onNotify: (message: string) => void;
 }) {
   const dueDateBounds = getDueDateBounds();
   const [name, setName] = useState(profile.displayName || "");
@@ -58,8 +65,15 @@ export function ProfilePanel({
 
   // Mesma regra do avatar do topo (primeira e última palavra): antes, "Ana Lima" virava "AN" aqui e "AL" lá.
   const initials = initialsFor(profile.displayName);
-  const gestation = calcGestation(profile.dueDate);
+  const tracking = !journeyEnabled || !journey || journey.status === "gestating";
+  const gestation = tracking ? calcGestation(profile.dueDate) : null;
   const week = gestation?.week ?? null;
+  const bornBaby = journeyEnabled && journey?.status === "born" ? journey.baby : null;
+  const cardMeta = bornBaby
+    ? `${bornBaby.displayName} · ${babyAgeLabel(bornBaby.birthDate, todayIso())}`
+    : journeyEnabled && journey?.status === "ended"
+      ? "Acompanhamento encerrado"
+      : gestation ? `${formatGestation(gestation)} de 40` : "Data prevista não informada";
   const canSave = isDirty && !dueDateError && saveState !== "saving";
 
   return (
@@ -72,7 +86,7 @@ export function ProfilePanel({
         <div className="avatar" aria-hidden>{initials}</div>
         <div>
           <p className="profile-card-name">{profile.displayName || "Seu perfil"}</p>
-          <p className="profile-card-meta">{gestation ? `${formatGestation(gestation)} de 40` : "Data prevista não informada"}</p>
+          <p className="profile-card-meta" data-testid="profile-card-meta">{cardMeta}</p>
         </div>
       </div>
       <div className="card profile-form">
@@ -155,6 +169,9 @@ export function ProfilePanel({
           </button>
         )}
       </div>
+      {journeyEnabled && (
+        <BirthSection userId={profile.userId} journey={journey} suggestedName={profile.babyName} onRegistered={onNotify} />
+      )}
       <GiftShareCard
         sharedListName={sharedListName}
         share={share}

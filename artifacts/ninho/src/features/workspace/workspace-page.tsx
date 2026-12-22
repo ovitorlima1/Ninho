@@ -39,6 +39,8 @@ export function WorkspacePage({ userId: uid }: { userId: string }) {
   }
 
   const { profile, milestones: miles } = workspaceQuery.data;
+  // Jornada desligada: `undefined`, e as telas ficam como antes (JF-17).
+  const journey = workspaceQuery.data.features?.journey ? workspaceQuery.data.journey ?? null : undefined;
 
   // ── Onboarding ──────────────────────────────────────────────────────────
 
@@ -56,7 +58,7 @@ export function WorkspacePage({ userId: uid }: { userId: string }) {
 
   const overviewPanel = (
     <OverviewPanel items={items} lists={lists} categories={categories} profile={profile} milestones={miles}
-      setLocation={go}
+      setLocation={go} journey={journey}
     />
   );
   const checklistPanel = (
@@ -81,7 +83,7 @@ export function WorkspacePage({ userId: uid }: { userId: string }) {
     />
   );
   const milestonePanel = (
-    <TimelinePanel milestones={miles} profile={profile} onToggle={ws.handleMilestoneToggle} isActionPending={ws.isMilestonePending} />
+    <TimelinePanel milestones={miles} profile={profile} onToggle={ws.handleMilestoneToggle} isActionPending={ws.isMilestonePending} journey={journey} />
   );
   const budgetPanel = (
     <BudgetPanel
@@ -107,6 +109,9 @@ export function WorkspacePage({ userId: uid }: { userId: string }) {
       shareLoading={ws.shareLoading}
       shareError={ws.shareError}
       sharedListName={lists.length > 1 ? lists[0]!.name : null}
+      journeyEnabled={journey !== undefined}
+      journey={journey ?? null}
+      onNotify={(message) => ws.showActionFeedback({ tone: "success", message })}
     />
   );
   const recommendationsPanel = (

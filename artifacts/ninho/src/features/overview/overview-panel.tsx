@@ -1,6 +1,6 @@
 import { CalendarDays, ChevronRight, Sparkles, WalletCards } from "lucide-react";
 import { Progress } from "@/components/progress";
-import { type ServerMilestone, type ServerProfile } from "@/lib/api";
+import { type ServerJourney, type ServerMilestone, type ServerProfile } from "@/lib/api";
 import { calcSpent } from "@/lib/budget";
 import { progressByList, type Checklist, type ListCategory } from "@/lib/checklists";
 import { formatDate } from "@/lib/format";
@@ -9,6 +9,7 @@ import { type ChecklistItem } from "@/lib/items";
 import { getNextMilestone } from "@/lib/milestones";
 import { enxovalProgress, itemsToBuy, moneyShort } from "@/lib/overview";
 import { ArrivalNotice } from "@/features/timeline/arrival-notice";
+import { BabyCard } from "@/features/journey/baby-card";
 
 /**
  * Início em blocos (design system Ninho Bento, canvas etapa 2). Cada cor de bloco tem papel:
@@ -16,7 +17,7 @@ import { ArrivalNotice } from "@/features/timeline/arrival-notice";
  * A ordem do HTML é a do celular; tablet e computador só reorganizam com grid.
  */
 export function OverviewPanel({
-  items, lists, categories, profile, milestones: miles, setLocation,
+  items, lists, categories, profile, milestones: miles, setLocation, journey,
 }: {
   /** Itens de todas as listas: o Início soma tudo (LC-R23). */
   items: ChecklistItem[];
@@ -25,9 +26,14 @@ export function OverviewPanel({
   profile: ServerProfile;
   milestones: ServerMilestone[];
   setLocation: (path: string) => void;
+  /** `undefined` com a jornada desligada: o Início é o de antes. */
+  journey?: ServerJourney | null;
 }) {
   const progress = enxovalProgress(items);
-  const gestation = calcGestation(profile.dueDate);
+  // Nascido ou encerrado, o Início para de contar semanas (JF-10, JF-11, JF-25).
+  const tracking = !journey || journey.status === "gestating";
+  const gestation = tracking ? calcGestation(profile.dueDate) : null;
+  const baby = journey?.status === "born" ? journey.baby : null;
   const spent = calcSpent(items);
   const totalPlanned = categories.reduce((sum, c) => sum + c.planned, 0);
   // Com uma lista só, o progresso é por categoria; com várias, por lista.
@@ -57,7 +63,7 @@ export function OverviewPanel({
           </p>
         )}
         <h2 className="overview-greeting" id="overview-greeting">{firstName ? `Olá, ${firstName}.` : "Olá."}</h2>
-        {!gestation && (
+        {!gestation && tracking && (
           <>
             <p className="overview-lead">Com a data prevista, o Ninho mostra sua semana e os marcos no tempo certo.</p>
             <button type="button" className="secondary-button" onClick={() => setLocation("/profile")} data-testid="button-overview-set-due-date">
@@ -67,7 +73,8 @@ export function OverviewPanel({
         )}
       </section>
 
-      {gestation?.isOverdue && <ArrivalNotice />}
+      {baby && <BabyCard baby={baby} />}
+      {gestation?.isOverdue && <ArrivalNotice canRegisterBirth={journey !== undefined} />}
 
       <div className="overview-bento">
         <button type="button" className="tile tile-lilac tile-hero" onClick={() => setLocation("/checklist")} data-testid="button-open-overview-list">
@@ -96,7 +103,7 @@ export function OverviewPanel({
           ) : (
             <>
               <span className="tile-value">Tudo em dia</span>
-              <span className="tile-note">{gestation ? "Todos os marcos concluídos." : "Informe a data prevista."}</span>
+              <span className="tile-note">{gestation ? "Todos os marcos concluídos." : tracking ? "Informe a data prevista." : "Marcos da gestação."}</span>
             </>
           )}
         </button>

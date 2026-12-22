@@ -25,6 +25,8 @@ import { listCategories, listChecklists, migrateLegacyUser, primaryChecklist } f
 import { discardMedia, findMedia, isMediaLinked } from "../lib/media-store";
 import { photoBody, receivePhoto } from "../lib/photo-upload";
 import { ensureUserInitialized } from "../lib/seed";
+import { isJourneyEnabled } from "../lib/journey-rules";
+import { ensureJourney, syncDueDate } from "../lib/journey-store";
 import { firstIssueMessage } from "../lib/validation";
 
 const router = Router();
@@ -61,7 +63,14 @@ router.get("/workspace", async (req, res) => {
       db.select().from(giftReservations).where(eq(giftReservations.userId, userId)),
     ]);
 
-    res.json({ profile, lists, categories, items, milestones: userMilestones, giftReservations: reservations });
+    // Jornada da família: desligada, o front recebe `journey: null` e mostra a tela de antes (JF-17).
+    const journeyOn = isJourneyEnabled();
+    const journey = journeyOn ? await ensureJourney(userId) : null;
+
+    res.json({
+      profile, lists, categories, items, milestones: userMilestones, giftReservations: reservations,
+      features: { journey: journeyOn }, journey,
+    });
   } catch (err) {
     req.log.error({ err }, "workspace error");
     res.status(500).json({ error: "Não foi possível carregar seu ninho agora." });
@@ -191,11 +200,17 @@ router.put("/profile", async (req, res) => {
   try {
     // Antes criava só o perfil, e a conta nunca recebia os itens padrão.
     await ensureUserInitialized(userId);
-    const [updated] = await db
-      .update(profiles)
-      .set({ ...parsed.data, updatedAt: new Date() })
-      .where(eq(profiles.userId, userId))
-      .returning();
+    const updated = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(profiles)
+        .set({ ...parsed.data, updatedAt: new Date() })
+        .where(eq(profiles.userId, userId))
+        .returning();
+      if (isJourneyEnabled() && parsed.data.dueDate !== undefined) {
+        await syncDueDate(tx, userId, parsed.data.dueDate);
+      }
+      return row;
+    });
     res.json(updated);
   } catch (err) {
     req.log.error({ err }, "profile update error");

@@ -1,0 +1,5 @@
+# Rotina do bebê — DESIGN
+
+Proposta: baby_events(id, baby_id, author_user_id, type, started_at, ended_at nullable, data JSONB validado por discriminated union, client_event_id, created_at, updated_at). Types feeding {method,side,volumeMl}, sleep {kind}, diaper {kind}, pumping {volumeMl}, food {food, notes}; valores opcionais, sem metas. Evitar JSON arbitrário; schema Zod por tipo, restrições de domínio e unit tests; measurements(id,baby_id,measured_on,weight_g,length_cm,head_circumference_cm), appointments e immunization_logs se escopo P1. Unique(baby_id,client_event_id), índice baby_id/started_at, limites de duração somente para integridade técnica, não interpretação clínica. API /api/me/babies/:id/events (GET paginado/POST), PATCH/DELETE /events/:eid, /summary?date&tz, /measurements. Agregar interseção de intervalos com janela local; retornar contagem de registros e estado no_data/partial; nunca contar tempo aberto como finalizado. UI /baby, /baby/rotina, /baby/mamadas, /baby/sono, /baby/fraldas, /baby/crescimento. Mockups 05,06,07,08.
+
+Preservar tokens, componentes e convenções do repositório. Validar contratos e migrations atuais antes de implementar.

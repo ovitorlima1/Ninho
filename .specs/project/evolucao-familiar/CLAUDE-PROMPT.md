@@ -1,0 +1,7 @@
+# Prompt de execução para Claude Code
+
+Atue como Senior Full Stack Engineer e Product Designer do Ninho. Leia PRODUCT-SPEC.md, os três arquivos de cada feature e os mockups PNG/HTML. Inspecione primeiro o HEAD atual, AGENTS.md/CLAUDE.md quando existentes, as specs do projeto, os tokens e AppShell. Compare o plano com o código; faça perguntas apenas se houver decisões bloqueantes.
+
+Não reescreva o aplicativo, não migre para Next.js ou Supabase. Preserve React/Vite, Wouter, React Query, Express, Drizzle/PostgreSQL, sessão e padrões de testes existentes. Implemente incrementalmente em branch dedicada, com feature flags, migration segura e rollback documentado. Comece por jornada-familiar, depois pre-parto, rotina-bebe, pos-parto, 365-descobertas e monetizacao. Não altere main nem produção nem ative pagamentos reais.
+
+Em cada fase: (1) relatório de impacto; (2) confirmar schema, contratos e UI; (3) implementar testes e migration; (4) implementar API e UI; (5) executar lint, typecheck, test, build e E2E; (6) capturar telas em 375, 390 e 1280px; (7) conferir isolamento de usuários e segurança. Atualize tasks.md e acrescente SUMMARY.md com o que realmente foi verificado. Pare em caso de falha crítica. Use as regras clínicas como limites de produto, jamais como diagnóstico; conteúdo sensível fica indisponível até revisão profissional. Não enviar dados pessoais/sensíveis para telemetria ou IA. Não copiar imagens de pacientes.
